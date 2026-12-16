@@ -178,7 +178,7 @@ function makeDadPortrait(){const c=document.createElement('canvas');c.width=380;
 
 /* ---------- characters ---------- */
 const CH={
- mom:{name:'אמא',g:'f',hp:1000,mul:1,spd:5,jmp:19,H:285,w:74,bw:1.18,skin:'#e8b597',top:'#efe7d8',top2:'#c9bca5',sl:'none',bot:'#28324c',bot2:'#1a2136',shoe:'#c69a70',head:'h_mom',hs:1.12,port:'p_mom',
+ mom:{name:'אמא',thrP:1,pLbl:'כפכף',g:'f',hp:1000,mul:1,spd:5,jmp:19,H:285,w:74,bw:1.18,skin:'#e8b597',top:'#efe7d8',top2:'#c9bca5',sl:'none',bot:'#28324c',bot2:'#1a2136',shoe:'#c69a70',head:'h_mom',hs:1.12,port:'p_mom',
   sp:'scream',spName:'התקף עצבים',shout:'אני עושה הכל לבד בבית!!!',desc:'צעקה עם הד ענקי שמורידה המון חיים',st:[5,6,5]},
  dad:{name:'אבא',g:'m',hp:1800,mul:.5,spd:4.3,jmp:17,H:312,w:86,bw:1.2,skin:'#d8a383',top:'#1a1d24',top2:'#0a0b0e',sl:'short',vest:1,bot:'#7a7266',bot2:'#57514a',shorts:1,shoe:'#2a6b4f',flip:1,head:'h_dad',hs:1.18,port:'p_dad',
   sp:'slipper',spName:'כפכף לפנים',shout:'תתארגן לסבתא!!',desc:'המון חיים אבל כל מכה מורידה קצת. זורק כפכף ישר לפנים',st:[10,2,3]},
@@ -190,7 +190,7 @@ const CH={
   sp:'game',spName:'עוד משחק אחד',shout:'רק עוד משחק אחד ואני לומד!',desc:'משלב כפתורים של פלייסטיישן ויורה קומבו של סמלים',st:[5,5,8]},
  inbar:{name:'ענבר',g:'f',hp:1000,mul:1,spd:5.6,jmp:21,H:262,w:62,bw:.9,skin:'#efbfa3',top:'#5a1f2b',top2:'#3a121b',sl:'long',bot:'#9db6d2',bot2:'#7290b0',shoe:'#f1f1f1',head:'h_inbar',hs:1.1,port:'p_inbar',
   sp:'call',spName:'שיחת חפירה',shout:'רגע, אני באמצע שיחה!',desc:'שיחת טלפון אינסופית שמשתקת את היריב ומורידה לו חיים',st:[5,5,8]},
- dolce:{name:"דולצ'ה",g:'m',hp:520,mul:2,spd:6.4,jmp:20,H:150,w:84,dog:1,port:'p_dolce',
+ dolce:{name:"דולצ'ה",pLbl:'נשיכה',g:'m',hp:520,mul:2,spd:6.4,jmp:20,H:150,w:84,dog:1,port:'p_dolce',
   sp:'pee',spName:'פיפי בסלון',shout:'וואף! וואף!',desc:'מעט חיים, אבל כל נשיכה שלו מורידה המון. משאיר שלולית ונושך בלי רחם',st:[3,10,9]},
 };
 const ORDER=['mom','dad','neta','alon','guy','inbar','dolce'];
@@ -200,6 +200,7 @@ const ATK={
  K:{su:10,ac:5,rc:19,dmg:80,rg:128,hs:22,push:13,kind:'H',fr:5,m:11},
  J:{su:4,ac:10,rc:4,dmg:60,rg:108,hs:18,push:8,kind:'M',m:9,fr:3},
  B:{su:6,ac:4,rc:13,dmg:45,rg:70,hs:14,push:5,kind:'B',m:7},
+ T:{su:7,ac:1,rc:17,dmg:0,rg:0,hs:0,push:0,kind:'L',m:0,thr:1},
  G:{su:8,ac:9,rc:16,dmg:75,rg:80,hs:20,push:10,kind:'BH',fr:6,m:11,lunge:9},
 };
 
@@ -266,6 +267,7 @@ class Sim{
  }
  attack(f,k){
   if(f.c.dog)k=k=='P'?'B':'G';
+  if(f.c.thrP&&k=='P'&&f.y>=0)k='T';
   if(f.y<0){k='J';this.set(f,'jatk');}else this.set(f,'atk');
   f.atk=k;f.hit=false;this.emit('sw',k,f.x|0);
  }
@@ -296,7 +298,8 @@ class Sim{
    case 'atk':case 'jatk':{
     const a=ATK[f.atk],dmg=a.dmg*c.mul;
     if(a.lunge&&f.t>=a.su&&f.t<a.su+a.ac)f.x+=f.face*a.lunge;
-    if(!f.hit&&f.t>=a.su&&f.t<a.su+a.ac){const d=(o.x-f.x)*f.face;
+    if(a.thr){if(f.t==a.su){this.spawn({k:7,x:f.x+f.face*45,y:-c.H*.82,vx:f.face*21,o:i});this.emit('sw','P',f.x|0);}}
+    else if(!f.hit&&f.t>=a.su&&f.t<a.su+a.ac){const d=(o.x-f.x)*f.face;
      if(d>-15&&d-o.c.w*.5<=a.rg&&Math.abs((f.y)-(o.y))<(f.st=='jatk'?190:170)){
       f.hit=this.hit(f,o,dmg,{kind:a.kind,hs:a.hs,push:a.push,fr:a.fr,m:a.m,hy:f.st=='jatk'?.75:(a.kind=='H'?.5:.72)})||-1;}}
     if(f.st=='atk'&&f.hit>0&&f.t>=a.su+a.ac&&prs&(P|K)&&f.combo<6){this.attack(f,prs&K?'K':'P');break;}
@@ -385,6 +388,11 @@ class Sim{
      e.y+=(tgtY-20-e.y)*.08;
      if(!e.done&&near&&d.st!='down'&&d.st!='kd'){e.done=1;e.dead=1;const r=this.hit(a,d,30,{kind:'L',chip:.2,hs:8,push:1,m:0});if(r==2&&d.hp>0){this.set(d,'dizzy');d.dizzy=170;d.dzo=e.o;this.emit('dizzy',1-e.o);}}
      if(e.t>90)e.dead=1;break;
+    case 7: // mom's thrown slipper (her punch)
+     e.a+=.6*Math.sign(e.vx);e.y+=(d.y-d.c.H*.8-e.y)*.06;
+     if(!e.done&&near&&d.st!='down'&&d.st!='kd'){e.done=1;this.hit(a,d,46,{kind:'L',chip:.2,hs:14,push:6,m:7,hy:.8});e.vx*=-.3;e.vy=-10;}
+     if(e.done)e.vy+=1;
+     if(e.t>70||e.x<-300||e.x>WORLD+300)e.dead=1;break;
     case 6: // puddle
      if(e.vx){e.w=Math.min(110,e.w+3);e.vx*=.985;if(Math.abs(e.vx)<2)e.vx=0;}
      if(!e.done&&Math.abs(e.x-d.x)<e.w*.8&&d.y==0&&d.st!='down'&&d.st!='kd'&&d.inv<=0){e.done=1;e.vx=0;this.hit(a,d,50,{kind:'H',unb:1,kd:1,lift:10,push:2,fr:8,m:0,hy:.1});this.emit('slip',d.x|0);
@@ -524,7 +532,7 @@ function pose(c,st,t,atk,ph){
   case 'crouch':p.lF=[1.35,-2.3];p.lB=[.55,-2.1];p.lean=.35;p.aF=[1,1.6];p.aB=[.7,1.8];break;
   case 'block':case 'bstun':p.aF=[1.9,2.1];p.aB=[1.7,2.3];p.lean=st=='bstun'?-.12:-.02;p.tilt=.18;p.lF=[.35,-.5];p.lB=[-.25,-.4];break;
   case 'atk':case 'jatk':{const a=ATK[atk];if(!a)break;const ac=t>=a.su&&t<a.su+a.ac+3,pre=t<a.su;
-   if(atk=='P'){if(pre){p.aF=[.6,2.3];p.lean=.02;}else if(ac){p.aF=[1.62,0];p.aB=[.4,2];p.lean=.3;p.lF=[.55,-.35];p.lB=[-.35,-.1];p.sx=1.05;}}
+   if(atk=='P'||atk=='T'){if(pre){p.aF=[.6,2.3];p.lean=.02;}else if(ac){p.aF=[1.62,0];p.aB=[.4,2];p.lean=.3;p.lF=[.55,-.35];p.lB=[-.35,-.1];p.sx=1.05;}}
    else if(atk=='K'){if(pre){p.lF=[1.3,-1.9];p.lean=-.1;p.aF=[1,1.6];}else if(ac){p.lF=[1.58,0];p.lB=[-.12,0];p.lean=-.28;p.aF=[.4,1.3];p.aB=[1.2,.6];p.sx=1.05;}}
    else if(atk=='J'){p.lF=pre?[1.3,-2]:[1.15,.1];p.lB=[.7,-1.8];p.aF=[.9,1.4];p.aB=[1.5,1];p.lean=-.1;}
    break;}
@@ -866,6 +874,7 @@ function drawEnt(e,st){
   case 1:{drawSlipper(cx,x,y,a,1.4);if(!done){addP({k:'smoke',x:x-dir*20,y,vx:-dir,vy:0,life:14,s:8,c:'#ffffff'});}break;}
   case 2:{cx.save();cx.translate(x,y);cx.rotate(Math.atan2(0,dir)+Math.sin(t*.4)*.3);cx.strokeStyle='#0f0a09';cx.lineWidth=2.2;cx.beginPath();cx.moveTo(-40,0);cx.bezierCurveTo(-20,-18+Math.sin(t*.5+a)*10,10,18,40,0+Math.sin(t*.7)*6);cx.stroke();cx.strokeStyle='#ffffff30';cx.lineWidth=1;cx.stroke();cx.restore();if(t%2)addP({k:'hair',x,y,vx:-dir*2,vy:rnd(-1,1),life:14});break;}
   case 3:drawCar(x,dir,t,w,a);break;
+  case 7:{drawSlipper(cx,x,y,a,.95);if(!done&&t%2==0)addP({k:'smoke',x:x-dir*14,y,vx:-dir,vy:0,life:10,s:5,c:'#ffffff'});break;}
   case 4:{const cols=['#38d98a','#ff4f5e','#4f8bff','#ff7ad1'],c=cols[a|0];cx.save();cx.translate(x,y);cx.rotate(t*.15);cx.globalCompositeOperation='lighter';cx.shadowColor=c;cx.shadowBlur=20;cx.strokeStyle=c;cx.lineWidth=7;cx.beginPath();
    const s=26;if((a|0)==0){cx.moveTo(0,-s);cx.lineTo(s*.87,s*.5);cx.lineTo(-s*.87,s*.5);cx.closePath();}else if((a|0)==1)cx.arc(0,0,s*.8,0,7);else if((a|0)==2){cx.moveTo(-s*.7,-s*.7);cx.lineTo(s*.7,s*.7);cx.moveTo(s*.7,-s*.7);cx.lineTo(-s*.7,s*.7);}else cx.rect(-s*.65,-s*.65,s*1.3,s*1.3);
    cx.stroke();cx.restore();cx.shadowBlur=0;if(t%2)addP({k:'spark',x,y,vx:-dir*3,vy:rnd(-1,1),life:10,c,s:3});if(t==1)sfx('blip',n);break;}
@@ -1106,6 +1115,7 @@ async function toggleFS(){audio();
  setTimeout(layout,300);}
 for(const ev of['fullscreenchange','webkitfullscreenchange'])document.addEventListener(ev,()=>{setTimeout(layout,100);const on=!!fsEl();for(const b of document.querySelectorAll('.fsb'))b.textContent=on?'יציאה ממסך מלא':'⛶ מסך מלא';$('#bFs').textContent=on?'🗗':'⛶';});
 for(const b of document.querySelectorAll('.fsb,#bFs')){if(!fsOK)b.remove();else b.onclick=toggleFS;}
+const pbtn=document.querySelector('#btns [data-b="16"]');
 /* ---------- main loop ---------- */
 let acc=0,lastT=performance.now(),attract=null,attractT=0;
 function attractSim(){ // ambient fight behind menus
@@ -1135,7 +1145,7 @@ function loop(now){
  const live=scr=='fight';
  for(const e of st.ev){if(e[0]>lastEv){lastEv=e[0];if(live)handleEv(e,st);else if(e[1]=='hit'||e[1]=='land'){const m=muted;muted=true;handleEv(e,st);muted=m;}}}
  render(st);
- if(live){mInt=st.tm<=15||st.f.some(f=>f[4]/CH[f[0]].hp<.25)?1:0;const me=isGuest?1:0;const rdy=st.f[me]&&st.f[me][5]>=100;const sb=$('#spb');if(sb.classList.contains('rdy')!=rdy)sb.classList.toggle('rdy',rdy);hud(st);if(st.ph=='end'&&st.pt>45&&scr=='fight')showResult(st.w,st);}
+ if(live){mInt=st.tm<=15||st.f.some(f=>f[4]/CH[f[0]].hp<.25)?1:0;const me=isGuest?1:0;const rdy=st.f[me]&&st.f[me][5]>=100;const sb=$('#spb');if(sb.classList.contains('rdy')!=rdy)sb.classList.toggle('rdy',rdy);if(st.f[me]){const pl=CH[st.f[me][0]].pLbl||'אגרוף';if(pbtn.textContent!=pl)pbtn.textContent=pl;}hud(st);if(st.ph=='end'&&st.pt>45&&scr=='fight')showResult(st.w,st);}
  if(!live){const sc=cv.width/VW;cx.setTransform(sc,0,0,sc,0,0);cx.fillStyle='rgba(8,6,5,.55)';cx.fillRect(0,0,VW,H);}
 }
 window.__g={sim:()=>sim,press:b=>{pressQ|=b;}};
